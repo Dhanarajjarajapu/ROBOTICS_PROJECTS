@@ -1,0 +1,14 @@
+# Dependency & build folders
+node_modules/
+build/
+dist/
+.venv/
+__pycache__/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Environment secrets
+.env

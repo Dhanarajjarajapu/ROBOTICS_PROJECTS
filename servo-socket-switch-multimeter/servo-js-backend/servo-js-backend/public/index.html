@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Measure AC Voltage</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #2c4c5b; color: #f1f5f9; display: flex; justify-content: center; padding: 24px; }
+    .app { width: 100%; max-width: 780px; }
+    h1 { text-align: center; margin: 0 0 20px; }
+    .grid { display: grid; grid-template-columns: 1fr 240px; gap: 20px; }
+    .controls { display: flex; flex-direction: column; gap: 12px; }
+    button { padding: 14px; font-size: 1rem; font-weight: 700; border: 2px solid #0f172a; border-radius: 6px; background: #466373; color: #fff; cursor: pointer; }
+    button:hover { background: #56778a; }
+    .panel { background: #1e293b; border-radius: 10px; padding: 20px; }
+    .meter { background: #eab308; color: #111827; font-family: monospace; font-size: 2rem; font-weight: 800; padding: 14px; border-radius: 8px; text-align: center; margin-bottom: 14px; }
+    .status { font-size: 1.05rem; line-height: 1.4; }
+    .cal { margin-top: 18px; background: #1e293b; border-radius: 10px; padding: 16px; display: grid; gap: 10px; }
+    .cal label { display: flex; justify-content: space-between; font-size: 0.9rem; }
+    .cal input { width: 65%; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>Measure AC Voltage</h1>
+    <div class="grid">
+      <div class="panel">
+        <div class="meter" id="meter">--- V~</div>
+        <div class="status" id="status">Ready. Press Step 1.</div>
+      </div>
+      <div class="controls">
+        <button onclick="runStep(1)">Step 1</button>
+        <button onclick="runStep(2)">Step 2</button>
+        <button onclick="runStep(3)">Step 3</button>
+        <button onclick="runReset()">RESET</button>
+      </div>
+    </div>
+
+    <div class="cal">
+      <strong>Calibration (Fine-Tune Angles)</strong>
+      <label>Leads (Servo 1) <input type="range" min="0" max="180" value="0" oninput="manual('leads', this.value)" /></label>
+      <label>Switch (Servo 2) <input type="range" min="0" max="180" value="90" oninput="manual('switch', this.value)" /></label>
+      <label>Knob MG995 (Servo 3) <input type="range" min="0" max="180" value="0" oninput="manual('knob', this.value)" /></label>
+    </div>
+  </div>
+
+  <script>
+    const statusEl = document.getElementById("status");
+    const meterEl = document.getElementById("meter");
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}`);
+
+    function renderState(s) {
+      if (s.statusText) statusEl.textContent = s.statusText;
+      meterEl.textContent = s.measuring ? "220.9 V~" : "--- V~";
+    }
+
+    ws.onmessage = (e) => renderState(JSON.parse(e.data));
+
+    async function runStep(n) {
+      const res = await fetch(`/api/step/${n}`, { method: "POST" });
+      renderState(await res.json());
+    }
+
+    async function runReset() {
+      const res = await fetch("/api/reset", { method: "POST" });
+      renderState(await res.json());
+    }
+
+    async function manual(key, value) {
+      await fetch("/api/manual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ [key]: Number(value) })
+      });
+    }
+  </script>
+</body>
+</html>

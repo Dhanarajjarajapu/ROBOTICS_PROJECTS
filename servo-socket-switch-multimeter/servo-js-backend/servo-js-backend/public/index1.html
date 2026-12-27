@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lead & Switch Control (JS Backend)</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 480px; margin: 32px auto; padding: 16px; background: #f5f7fa; color: #1f2937; }
+    .card { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+    h2 { margin-top: 0; font-size: 1.15rem; }
+    .slider-block { margin-bottom: 16px; }
+    input[type="range"] { width: 100%; height: 28px; cursor: pointer; }
+    .row { display: flex; gap: 12px; margin-top: 12px; }
+    button { flex: 1; padding: 12px 16px; font-size: 1rem; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; }
+    .btn-0 { background: #e5e7eb; color: #111827; }
+    .btn-90 { background: #2563eb; color: #fff; }
+    .status { margin-top: 8px; font-size: 0.9rem; color: #4b5563; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Multimeter Leads (Independent Sliders)</h2>
+
+    <div class="slider-block">
+      <label for="lead1Slider">Lead 1 Angle: <strong><span id="lead1Val">0</span>°</strong></label>
+      <input id="lead1Slider" type="range" min="0" max="180" value="0" />
+      <div class="status" id="lead1Status">Lead 1 Target: 0°</div>
+    </div>
+
+    <div class="slider-block">
+      <label for="lead2Slider">Lead 2 Angle: <strong><span id="lead2Val">0</span>°</strong></label>
+      <input id="lead2Slider" type="range" min="0" max="180" value="0" />
+      <div class="status" id="lead2Status">Lead 2 Target: 0°</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Switch Servo (MG995)</h2>
+    <div class="row">
+      <button class="btn-0" onclick="setSwitch(0)">0°</button>
+      <button class="btn-90" onclick="setSwitch(90)">90°</button>
+    </div>
+    <div class="status" id="switchStatus">Switch Target: 0°</div>
+  </div>
+
+  <script>
+    const lead1Slider = document.getElementById("lead1Slider");
+    const lead2Slider = document.getElementById("lead2Slider");
+    const lead1Val = document.getElementById("lead1Val");
+    const lead2Val = document.getElementById("lead2Val");
+    const lead1Status = document.getElementById("lead1Status");
+    const lead2Status = document.getElementById("lead2Status");
+    const switchStatus = document.getElementById("switchStatus");
+
+    const timers = { lead1: null, lead2: null };
+
+    async function postJson(url, payload) {
+      try {
+        await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+      } catch (_) {}
+    }
+
+    function sendLead(leadNum, val) {
+      const num = Number(val);
+      if (leadNum === 1) {
+        lead1Val.textContent = num;
+        lead1Status.textContent = `Lead 1 Target: ${num}°`;
+        postJson("/api/lead1", { angle: num });
+      } else {
+        lead2Val.textContent = num;
+        lead2Status.textContent = `Lead 2 Target: ${num}°`;
+        postJson("/api/lead2", { angle: num });
+      }
+    }
+
+    lead1Slider.addEventListener("input", () => {
+      lead1Val.textContent = lead1Slider.value;
+      clearTimeout(timers.lead1);
+      timers.lead1 = setTimeout(() => sendLead(1, lead1Slider.value), 40);
+    });
+
+    lead1Slider.addEventListener("change", () => {
+      clearTimeout(timers.lead1);
+      sendLead(1, lead1Slider.value);
+    });
+
+    lead2Slider.addEventListener("input", () => {
+      lead2Val.textContent = lead2Slider.value;
+      clearTimeout(timers.lead2);
+      timers.lead2 = setTimeout(() => sendLead(2, lead2Slider.value), 40);
+    });
+
+    lead2Slider.addEventListener("change", () => {
+      clearTimeout(timers.lead2);
+      sendLead(2, lead2Slider.value);
+    });
+
+    function setSwitch(angle) {
+      switchStatus.textContent = `Switch Target: ${angle}°`;
+      postJson("/api/switch", { angle });
+    }
+  </script>
+</body>
+</html>
